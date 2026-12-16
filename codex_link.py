@@ -75,7 +75,7 @@ class Sessions:
                 if now - st.st_mtime > 7200:
                     del self.cache[p]
                     continue
-                if stamp == st.st_mtime_ns:
+                if stamp == st.st_mtime_ns and offset == st.st_size:
                     continue
                 cursor, changes = read_events(p, offset)
                 if changes:
