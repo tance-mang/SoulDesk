@@ -1,0 +1,12 @@
+build/
+dist/
+release/
+test-data/
+test-install/
+*.spec
+__pycache__/
+.ruff_cache/
+passed.txt
+studio.png
+failure.txt
+*.log
