@@ -48,6 +48,7 @@ P = dict(
     speaker=0,
     memory=False,
     events=False,
+    codex_link=False,
     focus=25,
 )
 if cfg.exists():
@@ -500,6 +501,18 @@ class Pet(QWidget):
         item("✦  " + self.m["name"], self.restore)
         item("聊天|Chat", self.openchat)
         item("栖灵工坊|Studio", self.openstudio)
+
+        def toggle_link():
+            P["codex_link"] = not P["codex_link"]
+            persist()
+            self.tray.setToolTip("SoulDesk")
+            QTimer.singleShot(0, self.rebuild)
+
+        link_item = self.menu.addAction(
+            t("同步 Codex 任务|Sync Codex tasks"), wrap(toggle_link)
+        )
+        link_item.setCheckable(True)
+        link_item.setChecked(P["codex_link"])
         item("投喂|Feed", lambda: self.act("eating"))
         item("睡觉 / 唤醒|Sleep / Wake", self.nap)
         item("专注 / 停止|Focus / Stop", self.pom)
@@ -1143,6 +1156,25 @@ lock = QLockFile(str(root / "instance.lock"))
 if not lock.tryLock(0):
     sys.exit(0)
 pet = Pet()
+if not test:
+    from codex_link import Link
+
+    link = Link(pet, P, root)
+
+    def poll_link():
+        try:
+            link.step()
+        except Exception as e:
+            pet.tray.setToolTip("SoulDesk · Sync " + type(e).__name__)
+
+    link_timer = QTimer()
+    link_timer.timeout.connect(poll_link)
+    link_timer.start(1500)
+    if "--follow" in sys.argv:
+        pet.hidden = True
+        pet.hide()
+        pet.b.hide()
+    poll_link()
 app.aboutToQuit.connect(pet.remember)
 if test:
 
@@ -1169,8 +1201,7 @@ if test:
             app.quit()
 
     QTimer.singleShot(200, smoke)
-elif len(sys.argv) > 1:
+elif len(sys.argv) > 1 and sys.argv[1] != "--follow":
     wrap(lambda: pet.importfile(sys.argv[1]))()
 sys.exit(app.exec())
 # MORE
-
