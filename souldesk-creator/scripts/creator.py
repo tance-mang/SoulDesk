@@ -65,7 +65,7 @@ def frames(file, cols=1, rows=1, y=504):
     check(1 <= cols * rows <= 128 and min(rows, cols) > 0)
     with Image.open(file) as im:
         w, h = im.size
-        check(w * h <= 24000000 and im.n_frames * cols * rows <= 128)
+        check(w * h <= 24000000 and getattr(im, "n_frames", 1) * cols * rows <= 128)
         for f in ImageSequence.Iterator(im):
             for j in range(rows):
                 for i in range(cols):
@@ -183,7 +183,8 @@ def main():
     a = p.parse_intermixed_args()
     c = a.cmd
     o = a.output
-    home = Path(os.getenv("LOCALAPPDATA", Path.home())) / "SoulDesk" / "pets"
+    base = Path(os.getenv("LOCALAPPDATA", Path.home()))
+    home = base / ("SoulDeskNative" if (base / "SoulDeskNative/settings.json").is_file() else "SoulDesk") / "pets"
     if c == "doctor":
         return dict(python=sys.version, pillow=Image.__version__, actions=ACTIONS)
     if c == "list":

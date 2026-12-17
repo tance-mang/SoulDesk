@@ -1,4 +1,10 @@
 build/
+node_modules/
+native-release/
+smoke-data/
+dist-web/
+src-tauri/target/
+src-tauri/gen/
 dist/
 release/
 test-data/

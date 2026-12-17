@@ -1,4 +1,6 @@
 # Petpack 1 · CLI
+
+Start SoulDesk Native once before CLI installation. On Windows, install and list use %LOCALAPPDATA%/SoulDeskNative/pets when the Native settings file exists. Otherwise they use the original Qt directory. Close the app before installing. Use Studio for conflicts.
 Run from the skill directory. All successful commands emit JSON. Errors exit nonzero. Retain intermediate packs to resume.
 ```
 python -m pip install Pillow
