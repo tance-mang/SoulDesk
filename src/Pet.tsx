@@ -19,17 +19,22 @@ import {
   Pack,
   Pref,
 } from "./core";
+import { transition, reserved, travel } from "./motion";
 export function Sprite({
   pack,
   action,
   size,
   flip = false,
+  phase,
 }: {
   pack: Pack;
   action: string;
   size: number;
   flip?: boolean;
+  phase?: { current: number };
 }) {
+  const facing = useRef(flip);
+  facing.current = flip;
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let disposed = false,
@@ -51,9 +56,23 @@ export function Sprite({
       start = performance.now();
     const render = () => {
       if (disposed) return;
-      const t = (performance.now() - start) / 1000,
-        im = ims[Math.floor(t * pack.manifest.fps) % ims.length];
-      const hop = ["happy", "celebration", "wake", "run"].includes(action)
+      const t = (performance.now() - start) / 1000;
+      const gait = action === "walk" || action === "run";
+      const phaseIndex =
+        gait && phase
+          ? phase.current * ims.length
+          : t *
+            (gait
+              ? Math.max(
+                  pack.manifest.fps,
+                  ims.length * (action === "run" ? 1000 / 560 : 1000 / 880),
+                )
+              : pack.manifest.fps);
+      const frame = Math.floor(phaseIndex) % ims.length;
+      const im = ims[frame];
+      c.dataset.frame = String(frame);
+      c.dataset.action = action;
+      const hop = ["happy", "celebration", "wake"].includes(action)
         ? Math.abs(Math.sin(t * 6)) * 42
         : 0;
       const angle =
@@ -61,7 +80,7 @@ export function Sprite({
           {
             drag: 0.16,
             wave: 0.07,
-            walk: 0.05,
+
             eating: 0.04,
             shy: 0.03,
           } as Record<string, number>
@@ -70,8 +89,8 @@ export function Sprite({
       g.save();
       g.translate(256, 309 - hop);
       g.rotate(Math.sin(t * 6) * angle);
-      g.scale(flip ? -1 : 1, 1);
-      const h = 512 + 6 * Math.sin(t * 3);
+      g.scale(facing.current ? -1 : 1, 1);
+      const h = gait ? 512 : 512 + 6 * Math.sin(t * 3);
       g.drawImage(im, -256, 256 - h, 512, h);
       g.restore();
       if (!document.hidden)
@@ -79,9 +98,11 @@ export function Sprite({
           render,
           action === "sleep"
             ? 500
-            : angle || hop
-              ? 45
-              : Math.min(140, 1000 / pack.manifest.fps),
+            : gait
+              ? 32
+              : angle || hop
+                ? 45
+                : Math.min(140, 1000 / pack.manifest.fps),
         );
     };
     const resume = () => {
@@ -97,7 +118,7 @@ export function Sprite({
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [action, pack, flip]);
+  }, [action, pack, phase]);
   return (
     <canvas
       ref={canvas}
@@ -112,7 +133,11 @@ export function Pet({ p, pack, flags }: { p: Pref; pack: Pack; flags: Pref }) {
     [bubble, say] = useState(""),
     [menu, toggle] = useState(false),
     [flip, face] = useState(false);
+  const phase = useRef(0);
   const ref = useRef({
+    releaseAt: 0,
+    current: "wave",
+    auto: false,
     until: Date.now() + 2000,
     last: Date.now(),
     next: Date.now(),
@@ -132,6 +157,18 @@ export function Pet({ p, pack, flags }: { p: Pref; pack: Pack; flags: Pref }) {
     m = pack.manifest,
     t = (cn: string, en: string) => (p.en ? en : cn);
   const act = (s: string, ms = 2200) => {
+    const owner = reserved(r, Date.now());
+    if (
+      owner &&
+      !r.sleep &&
+      !r.drag &&
+      !["drag", "fall", "land", "sleep"].includes(s)
+    )
+      s = owner;
+    if (s !== r.current) {
+      phase.current = 0;
+      r.current = s;
+    }
     set(s);
     r.until = Date.now() + ms;
   };
@@ -232,6 +269,15 @@ export function Pet({ p, pack, flags }: { p: Pref; pack: Pack; flags: Pref }) {
       try {
         const q = await local("poll");
         if (stop) return;
+        const now = Date.now();
+        const changed = transition(r, q.state, now);
+        const owner = reserved(r, now);
+        if (changed) {
+          say("");
+          if (owner && r.auto) void local("cancel");
+          if (!r.drag && !r.sleep && r.current !== "fall")
+            act(owner || "idle", owner ? 2400 : 1500);
+        }
         if (q.open) r.hidden = false;
         if (q.full !== r.full || q.open) {
           r.full = q.full;
@@ -242,23 +288,13 @@ export function Pet({ p, pack, flags }: { p: Pref; pack: Pack; flags: Pref }) {
             act("wave");
           }
         }
-        const now = Date.now();
         if (r.bubble < now) say("");
         if (r.focus && now >= r.focus) {
           r.focus = 0;
           act("celebration");
-          show(t("专注完成，起来活动吧！", "Time for a break!"));
+          if (!owner) show(t("专注完成，起来活动吧！", "Time for a break!"));
         }
-        if (
-          r.hidden ||
-          r.full ||
-          r.sleep ||
-          r.drag ||
-          r.think ||
-          r.focus ||
-          menu
-        )
-          return;
+        if (r.hidden || r.full || r.sleep || r.drag || menu) return;
         const events: Record<string, string[]> = {
           busy: ["typing", "正在处理任务", "Working"],
           approval: ["thinking", "等待确认", "Waiting"],
@@ -266,38 +302,54 @@ export function Pet({ p, pack, flags }: { p: Pref; pack: Pack; flags: Pref }) {
           failed: ["sad", "任务出错", "Failed"],
           paused: ["sit", "已中断", "Interrupted"],
         };
-        if (events[q.state]) {
-          const [action, zh, en] = events[q.state];
-          if (q.state !== r.link || now > r.until) {
-            act(action, 3200);
-            if (q.state !== r.link && !quiet(p)) show(t(zh, en));
-          }
-          r.link = q.state;
+        if (owner) {
+          if (
+            r.current !== owner &&
+            r.current !== "fall" &&
+            r.current !== "land"
+          )
+            act(owner);
+          if (changed && !quiet(p))
+            show(t(events[r.link][1], events[r.link][2]));
           return;
         }
-        r.link = "";
+        if (r.focus || r.think || r.auto) return;
         if (!quiet(p) && p.mode && m.talk && now - r.next >= p.delay * 60000) {
           r.next = now;
           if (Math.random() * 100 < m.talk) {
             if (p.mode === 2 && p.ai) {
-              try {
-                show(
-                  await invoke<string>("ask", {
-                    text: t("简短问候一句", "Greet me briefly"),
-                    auto: true,
-                  }),
-                );
-              } catch {
-                show(line(m));
-              }
+              r.auto = true;
+              void invoke<string>("ask", {
+                text: t("简短问候一句", "Greet me briefly"),
+                auto: true,
+              })
+                .catch(() => line(m))
+                .then((text) => {
+                  if (
+                    !stop &&
+                    !r.link &&
+                    !r.hidden &&
+                    !r.full &&
+                    !r.sleep &&
+                    !r.focus
+                  )
+                    show(text);
+                })
+                .finally(() => {
+                  r.auto = false;
+                });
             } else show(line(m));
           }
         }
       } finally {
-        if (!stop) timer = window.setTimeout(poll, 1400);
+        if (!stop)
+          timer = window.setTimeout(
+            poll,
+            p.codex_link || p.events ? 450 : 1400,
+          );
       }
     };
-    timer = window.setTimeout(poll, 800);
+    timer = window.setTimeout(poll, 60);
     return () => {
       stop = true;
       clearTimeout(timer);
@@ -306,15 +358,29 @@ export function Pet({ p, pack, flags }: { p: Pref; pack: Pack; flags: Pref }) {
   useEffect(() => {
     let timer = 0,
       stop = false;
+    let lastStep = performance.now(),
+      remainder = 0;
     async function tick() {
       if (stop) return;
       const now = Date.now();
       if (!r.hidden && !r.full && !menu && !r.drag) {
+        const owner = reserved(r, now);
+        if (owner && !r.sleep && a !== "fall" && a !== "land") {
+          if (a !== owner) act(owner);
+          timer = window.setTimeout(tick, 120);
+          return;
+        }
         if (a === "fall" || a === "walk" || a === "run") {
           const mon = await currentMonitor(),
             pos = await win.outerPosition(),
             sz = await win.outerSize();
-          if (mon && !stop) {
+          if (
+            mon &&
+            !stop &&
+            r.current === a &&
+            !r.drag &&
+            (a === "fall" || !reserved(r, Date.now()))
+          ) {
             const w = mon.workArea;
             if (a === "fall") {
               const bottom = w.position.y + w.size.height - sz.height;
@@ -325,18 +391,29 @@ export function Pet({ p, pack, flags }: { p: Pref; pack: Pack; flags: Pref }) {
                 prefs({ nativeX: pos.x, nativeY: pos.y });
               }
             } else {
-              const x = pos.x + r.dir * (a === "run" ? 5 : 2);
-              if (
-                x < w.position.x ||
-                x + sz.width > w.position.x + w.size.width
-              )
+              const time = performance.now();
+              const { stride, pixels } = travel(
+                a === "run",
+                time - lastStep,
+                p.size * mon.scaleFactor,
+              );
+              lastStep = time;
+              const dx = Math.floor(remainder + pixels);
+              remainder += pixels - dx;
+              const left = w.position.x,
+                right = left + w.size.width - sz.width;
+              if (pos.x + r.dir * dx < left || pos.x + r.dir * dx > right)
                 r.dir *= -1;
-              pos.x += r.dir * (a === "run" ? 5 : 2);
+              const x = Math.max(left, Math.min(right, pos.x + r.dir * dx));
+              phase.current =
+                (phase.current + Math.abs(x - pos.x) / stride) % 1;
+              pos.x = x;
               face(r.dir < 0);
             }
             await win.setPosition(pos);
           }
         }
+        if (stop || r.current !== a) return;
         if (now >= r.until && a !== "fall") {
           const idle = now - r.last;
           if (r.sleep) act("sleep", 30000);
@@ -361,7 +438,7 @@ export function Pet({ p, pack, flags }: { p: Pref; pack: Pack; flags: Pref }) {
           r.hidden || r.full
             ? 900
             : ["walk", "run", "fall"].includes(a)
-              ? 40
+              ? 25
               : 150,
         );
     }
@@ -424,12 +501,13 @@ export function Pet({ p, pack, flags }: { p: Pref; pack: Pack; flags: Pref }) {
               : "surprised",
         );
         r.tap = r.last;
-        show(line(m));
+        if (!r.link) show(line(m));
       }}
     >
       {!menu && bubble && <div className="bubble">{bubble}</div>}
       <Sprite
         action={a}
+        phase={phase}
         size={p.size}
         pack={pack}
         flip={flip && ["walk", "run"].includes(a)}

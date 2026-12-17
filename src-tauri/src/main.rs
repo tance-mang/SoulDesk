@@ -79,6 +79,9 @@ impl Store {
                 p.save(&root)?
             }
         }
+        if pack::path(&root, "zixi")?.exists() {
+            let _ = pack::upgrade_gait(&root);
+        }
         let mut config: Value = fs::read(&cfg)
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
@@ -118,7 +121,9 @@ impl Store {
         if smoke {
             config["ai"] = false.into();
             config["mode"] = 0.into();
-            config["codex_link"] = false.into();
+            config["codex_link"] = true.into();
+            config["fullscreen"] = false.into();
+            config["roam"] = false.into();
             config["ghost"] = false.into();
         }
         atomic(&cfg, &serde_json::to_vec(&config).map_err(err)?)?;
@@ -279,27 +284,40 @@ async fn local(s: tauri::State<'_, Store>, app: AppHandle, op: String, arg: Valu
         "cancel" => chat::CANCEL.store(true, Ordering::SeqCst),
         "poll" => {
             let (open, mut state) = if p["codex_link"] == true {
-                s.link.lock().unwrap().poll()
+                s.link.lock().unwrap().poll(s.smoke.then_some(root))
             } else {
                 (false, String::new())
             };
             let event = root.join("event.txt");
             if p["events"] == true && fs::metadata(&event).is_ok_and(|m| m.len() <= 32) {
                 if let Ok(v) = fs::read_to_string(&event) {
-                    state = match v.trim() {
-                        "start" => "busy",
-                        "done" => "done",
-                        "failed" => "failed",
-                        "approval" => "approval",
-                        _ => &state,
+                    if state.is_empty() {
+                        state = match v.trim() {
+                            "start" => "busy",
+                            "done" => "done",
+                            "failed" => "failed",
+                            "approval" => "approval",
+                            _ => &state,
+                        }
+                        .into();
                     }
-                    .into();
                     let _ = fs::remove_file(event);
                 }
             }
             return Ok(
                 json!({"open":open,"state":state,"full":p["fullscreen"]!=false&&link::full()}),
             );
+        }
+        "fixture" if s.smoke => {
+            use std::io::Write;
+            let dir = root.join("sessions/2026/01/01");
+            fs::create_dir_all(&dir).map_err(err)?;
+            let mut f = fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(dir.join("rollout-check.jsonl"))
+                .map_err(err)?;
+            writeln!(f,"{{\"timestamp\":\"2026-01-01\",\"ordinal\":4,\"type\":\"event_msg\",\"payload\":{{\"type\":{}}}}}",arg).map_err(err)?;
         }
         "ready" if s.smoke => {
             return Ok(json!(

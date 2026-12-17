@@ -14,6 +14,63 @@ pub const ACTIONS:&str="idle blink walk run sit sleep wake wave drag fall land h
 pub const DEFAULT: &[u8] = include_bytes!("../../examples/zixi/zixi.petpack");
 pub const CAT: &[u8] = include_bytes!("../../examples/miso.petpack");
 
+// Upgrade only the exact gait shipped with Beta 4, never user-authored tracks.
+pub fn upgrade_gait(root: &Path) -> R<()> {
+    use sha2::{Digest, Sha256};
+    let mut p = load(root, "zixi")?;
+    if p.frames
+        .keys()
+        .filter(|k| k.starts_with("walk-") || k.starts_with("run-"))
+        .count()
+        != 3
+    {
+        return Ok(());
+    }
+    for (k, expected) in [
+        (
+            "walk-000.png",
+            "48ffca443a885b4f4c53001d157991ecc02c5040b9df2427595dc74fb736f005",
+        ),
+        (
+            "walk-001.png",
+            "168bd24abbf9c9175fb4a98bcea90371c04623524ab23aa996b3525d963e2e34",
+        ),
+        (
+            "run-000.png",
+            "182203ac21ccf0604f9fddcf9968a2336a4d88943ec271f7f64b3772906c4dc0",
+        ),
+    ] {
+        let Some(bytes) = p.frames.get(k) else {
+            return Ok(());
+        };
+        if Sha256::digest(B64.decode(bytes).map_err(err)?)
+            .iter()
+            .map(|x| format!("{x:02x}"))
+            .collect::<String>()
+            != expected
+        {
+            return Ok(());
+        }
+    }
+    let official = Pack::read(DEFAULT)?;
+    if p.frames.get("idle-000.png") != official.frames.get("idle-000.png") {
+        return Ok(());
+    }
+    p.frames.extend(
+        official
+            .frames
+            .into_iter()
+            .filter(|(k, _)| k.starts_with("walk-") || k.starts_with("run-")),
+    );
+    let bytes = p.encode()?;
+    let file = path(root, "zixi")?;
+    let backup = file.with_extension("before-gait");
+    if !backup.exists() {
+        fs::copy(&file, backup).map_err(err)?;
+    }
+    atomic(&file, &bytes)
+}
+
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Pack {

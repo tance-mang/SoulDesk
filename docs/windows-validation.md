@@ -1,3 +1,11 @@
+# Windows x64 · 1.0.0-beta.5
+
+2026-12-17 在本机运行 Rust 6 项、Python 6 项、动作调度 3 项测试。Tauri release 和 NSIS 安装后的可执行文件都通过 scripts/Test-Desktop.ps1。两次均加载 39 帧，覆盖 walk 和 run 各 8 帧、14 个工作室页面、角色导入与聊天输入。
+
+测试在隔离目录写入模拟 Codex 事件，由实际读取器、WebView2 窗口和 Canvas 处理。移动途中开始任务，持续检查打字和位置锁定超过 5 秒，随后等待确认、恢复、完成并回到空闲。外部客户端是否及时落盘仍会影响实际延迟。
+
+本机正常启动后对比 zixi.before-gait 与 zixi.petpack，除 walk 和 run 外所有条目一致。
+
 # Windows x64 · 1.0.0-beta.4
 
 本机使用 Rust / Cargo 1.100.1 stable-x86_64-pc-windows-msvc、Node 24.15.0、Tauri 2.13.1、WebView2 和 NSIS 3.13。测试不要求向外部模型发送消息。

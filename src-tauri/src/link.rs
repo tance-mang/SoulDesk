@@ -22,9 +22,7 @@ pub struct Link {
     windows: HashSet<isize>,
 }
 fn event(line: &[u8]) -> Option<&'static str> {
-    let s = std::str::from_utf8(line)
-        .ok()
-        .or_else(|| std::str::from_utf8(&line[..line.len().min(126)]).ok())?;
+    let s = String::from_utf8_lossy(line);
     let head = s.split_once("\"type\":\"event_msg\",\"payload\":{\"type\":\"")?;
     if !head.0.starts_with("{\"timestamp\":") || head.0.len() > 96 {
         return None;
@@ -155,16 +153,18 @@ pub fn full() -> bool {
     }
 }
 impl Link {
-    pub fn poll(&mut self) -> (bool, String) {
+    pub fn poll(&mut self, fixture: Option<&std::path::Path>) -> (bool, String) {
         let mut windows = HashSet::<isize>::new();
-        unsafe {
-            EnumWindows(Some(visit), &mut windows as *mut _ as isize);
+        if fixture.is_none() {
+            unsafe {
+                EnumWindows(Some(visit), &mut windows as *mut _ as isize);
+            }
         }
         let opened = windows.difference(&self.windows).next().is_some();
         self.windows = windows;
         if self
             .last
-            .is_none_or(|t| t.elapsed() > Duration::from_secs(8))
+            .is_none_or(|t| t.elapsed() > Duration::from_secs(2))
         {
             let dir = std::env::var_os("CODEX_HOME")
                 .map(PathBuf::from)
@@ -172,7 +172,7 @@ impl Link {
                     PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default())
                         .join(".codex")
                 });
-            scan(dir.join("sessions"), 3, &mut self.files);
+            scan(fixture.unwrap_or(&dir).join("sessions"), 3, &mut self.files);
             self.last = Some(Instant::now());
         }
         let mut latest = None;

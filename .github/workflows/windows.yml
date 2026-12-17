@@ -17,6 +17,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: node --test scripts/test-motion.mjs
       - run: cargo test --manifest-path src-tauri/Cargo.toml --release --locked
       - run: npm run tauri build -- --bundles nsis
       - run: ./scripts/Package-Native.ps1

@@ -244,7 +244,48 @@ async function smoke(first: Pack) {
   });
   const raw = await save(first, true);
   const parsed = await invoke<Pack>("validate", { data: raw });
-  if (Object.keys(parsed.frames).length !== 26) throw Error("Pack");
+  if (Object.keys(parsed.frames).length !== 39) throw Error("Pack");
+  const coverage: Record<string, number> = {};
+  const waitFor = async (action: string) => {
+    for (let n = 0; n < 120; n++) {
+      if (canvas.dataset.action === action) return;
+      await pause(50);
+    }
+    throw Error("Expected " + action + " got " + canvas.dataset.action);
+  };
+  await local("fixture", "session_configured");
+  for (const gait of ["run", "walk"]) {
+    await control(gait);
+    await waitFor(gait);
+    const frames = new Set<string>();
+    for (let n = 0; n < 85; n++) {
+      if (canvas.dataset.action === gait) frames.add(canvas.dataset.frame!);
+      if (frames.size === 8) break;
+      await pause(25);
+    }
+    coverage[gait] = frames.size;
+    if (frames.size !== 8) throw Error(gait + " frames " + frames.size);
+  }
+  await local("fixture", "task_started");
+  await waitFor("typing");
+  const start = await win.outerPosition();
+  for (let i = 0; i < 52; i++) {
+    if (i === 10) await control("run");
+    if (i === 24) await control("wave");
+    await pause(100);
+    if (canvas.dataset.action !== "typing")
+      throw Error("Task interrupted by " + canvas.dataset.action);
+  }
+  const end = await win.outerPosition();
+  if (start.x !== end.x || start.y !== end.y)
+    throw Error("Moved while working");
+  await local("fixture", "exec_approval_request");
+  await waitFor("thinking");
+  await local("fixture", "exec_command_begin");
+  await waitFor("typing");
+  await local("fixture", "task_complete");
+  await waitFor("celebration");
+  await waitFor("idle");
   await open("studio");
   await open("chat");
   for (let n = 0; n < 90; n++) {
@@ -278,6 +319,8 @@ async function smoke(first: Pack) {
   await local("remove", test.manifest.id);
   await local("smoke", {
     stage: "pass",
+    coverage,
+    taskLock: true,
     frames: Object.keys(parsed.frames).length,
     role: id,
     cat: cat.manifest.name,
