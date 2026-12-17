@@ -2,7 +2,7 @@
 
 把自己的 2D 立绘放到 Windows 桌面。可以先和紫汐一起专注 25 分钟，也可以导入一张猫咪 PNG，给它写几句本地台词。默认离线，无需注册。
 
-[Windows 安装包](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.5/SoulDesk-Setup.exe) · [便携 ZIP](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.5/SoulDesk-Windows.zip) · [Creator Skill](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.5/SoulDesk-Creator.zip) · [紫汐角色包](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.5/zixi.petpack) · [校验值](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.5/SHA256SUMS.txt) · [创作指令生成器](https://tance-mang.github.io/SoulDesk/)
+[Windows 安装包](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.6/SoulDesk-Setup.exe) · [便携 ZIP](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.6/SoulDesk-Windows.zip) · [Creator Skill](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.6/SoulDesk-Creator.zip) · [紫汐角色包](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.6/zixi.petpack) · [校验值](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.6/SHA256SUMS.txt) · [创作指令生成器](https://tance-mang.github.io/SoulDesk/)
 
 <img src="docs/demo.gif" width="200" alt="紫汐动作预览"> <img src="docs/studio.png" width="540" alt="Windows 实际运行截图">
 
@@ -68,9 +68,9 @@ npm run tauri build -- --bundles nsis
 
 ## English
 
-Download the [installer](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.5/SoulDesk-Setup.exe) or extract the [portable archive](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.5/SoulDesk-Windows.zip) on Windows x64. Unsigned beta. Drag to move, right-click for Studio, double-click to chat. Click the tray icon to restore input. Drop transparent art in Studio’s Create view or import a pack in My pets. Local phrases work offline. Configure a trusted streaming Chat Completions endpoint to enable AI. Proactive speech is opt-in.
+Download the [installer](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.6/SoulDesk-Setup.exe) or extract the [portable archive](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.6/SoulDesk-Windows.zip) on Windows x64. Unsigned beta. Drag to move, right-click for Studio, double-click to chat. Click the tray icon to restore input. Drop transparent art in Studio’s Create view or import a pack in My pets. Local phrases work offline. Configure a trusted streaming Chat Completions endpoint to enable AI. Proactive speech is opt-in.
 
-Extract the [Creator Skill](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.5/SoulDesk-Creator.zip) into ~/.codex/skills and restart your agent. Install Pillow and ask $souldesk-creator to create a pet from text or art. [CLI guide](souldesk-creator/references/pack.md). Most poses use procedural motion. Image generation requires an external host. Cloud providers, speech and multi-monitor behavior need further testing.
+Extract the [Creator Skill](https://github.com/tance-mang/SoulDesk/releases/download/v1.0.0-beta.6/SoulDesk-Creator.zip) into ~/.codex/skills and restart your agent. Install Pillow and ask $souldesk-creator to create a pet from text or art. [CLI guide](souldesk-creator/references/pack.md). Most poses use procedural motion. Image generation requires an external host. Cloud providers, speech and multi-monitor behavior need further testing.
 
 
 Native uses Tauri 2, Rust, React and TypeScript. On first launch it imports a snapshot from the Qt profile into %LOCALAPPDATA%/SoulDeskNative. The original Qt version and its files are retained. Subsequent changes stay separate. See [Windows validation](docs/windows-validation.md).

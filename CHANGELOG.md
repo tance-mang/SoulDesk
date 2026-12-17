@@ -1,3 +1,7 @@
+# 1.0.0-beta.6 · 2026-12-17
+
+Recover active Codex tasks on desktop restart even when the start event lies more than 2 MiB behind the end of a session log. Incremental polling continues from the saved offset.
+
 # 1.0.0-beta.5 · 2026-12-17
 
 ZiXi now has separate eight-frame walk and run cycles tied to travel distance. Codex work and approval states suspend roaming and unsolicited chat. The first launch backs up matching default art before upgrading those cycles.

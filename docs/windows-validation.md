@@ -1,3 +1,7 @@
+# Windows x64 · 1.0.0-beta.6
+
+本机复跑 Rust 7 项、Python 6 项和动作调度 3 项，均通过。新增用例在任务开始后追加超过 2 MiB 数据，模拟重启和增量完成事件。独立使用同一 Rust 读取器检查本机长会话，识别到工作中。发布版及 NSIS 安装版分别通过下述窗口测试，均报告 walk 8、run 8、taskLock true。
+
 # Windows x64 · 1.0.0-beta.5
 
 2026-12-17 在本机运行 Rust 6 项、Python 6 项、动作调度 3 项测试。Tauri release 和 NSIS 安装后的可执行文件都通过 scripts/Test-Desktop.ps1。两次均加载 39 帧，覆盖 walk 和 run 各 8 帧、14 个工作室页面、角色导入与聊天输入。

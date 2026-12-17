@@ -1,7 +1,7 @@
 {
   "productName": "SoulDesk Native",
   "mainBinaryName": "souldesk-native",
-  "version": "1.0.0-beta.5",
+  "version": "1.0.0-beta.6",
   "identifier": "com.tancemang.souldesk",
   "build": {
     "beforeBuildCommand": "npm run build",

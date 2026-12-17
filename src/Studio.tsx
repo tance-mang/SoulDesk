@@ -971,7 +971,7 @@ export function Studio({
     </section>,
     <section>
       <h2>SoulDesk · 栖灵</h2>
-      <p>1.0.0 Beta 5 · Windows x64</p>
+      <p>1.0.0 Beta 6 · Windows x64</p>
       <p>Tauri 2 · Rust · React · TypeScript · Canvas 2D · SQLite</p>
       <p>github.com/tance-mang/SoulDesk</p>
     </section>,

@@ -45,9 +45,13 @@ fn read(p: &PathBuf, e: &mut Entry) -> std::io::Result<Option<(SystemTime, Strin
         return Ok(None);
     }
     let initial = e.modified.is_none();
-    let mut f = BufReader::new(File::open(p)?);
-    let mut pos =
-        if e.offset > meta.len() { 0 } else { e.offset }.max(meta.len().saturating_sub(2_097_152));
+    let mut f = BufReader::with_capacity(65536, File::open(p)?);
+    let mut pos = if e.offset > meta.len() {
+        e.state.clear();
+        0
+    } else {
+        e.offset
+    };
     f.seek(SeekFrom::Start(pos))?;
     let mut new = None;
     while pos < meta.len() {
@@ -209,4 +213,31 @@ impl Link {
 fn transitions() {
     assert_eq!(event(br#"{"timestamp":"x","ordinal":2,"type":"event_msg","payload":{"type":"task_complete"}}"#),Some("done"));
     assert_eq!(event(b"task_started"), None);
+}
+
+#[test]
+fn restart_during_large_turn() {
+    use std::io::Write;
+    let path = std::env::temp_dir().join(format!("souldesk-long-{}.jsonl", std::process::id()));
+    let mut f = File::create(&path).unwrap();
+    writeln!(
+        f,
+        "{}",
+        r#"{"timestamp":"x","type":"event_msg","payload":{"type":"task_started"}}"#
+    )
+    .unwrap();
+    f.write_all(&vec![b'x'; 3 * 1024 * 1024]).unwrap();
+    writeln!(f).unwrap();
+    let mut e = Entry::default();
+    read(&path, &mut e).unwrap();
+    assert_eq!(e.state, "busy");
+    writeln!(
+        f,
+        "{}",
+        r#"{"timestamp":"x","type":"event_msg","payload":{"type":"task_complete"}}"#
+    )
+    .unwrap();
+    assert_eq!(read(&path, &mut e).unwrap().unwrap().1, "done");
+    drop(f);
+    fs::remove_file(path).unwrap();
 }
