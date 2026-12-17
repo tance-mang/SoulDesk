@@ -1,3 +1,7 @@
+# Windows x64 · 1.0.0-beta.7
+
+Rust 8 项通过。release 和 NSIS 安装后的窗口测试均通过，切换角色产生两种可解码的 ICO。启动本机安装版后，核对桌面快捷方式的 IconLocation，文件 SHA-256 与内置紫汐图标一致。对话版通过 quick_validate 和 scripts/test-companion.py 解压检查。新会话的 Skill 加载与图片展示依赖宿主。
+
 # Windows x64 · 1.0.0-beta.6
 
 本机复跑 Rust 7 项、Python 6 项和动作调度 3 项，均通过。新增用例在任务开始后追加超过 2 MiB 数据，模拟重启和增量完成事件。独立使用同一 Rust 读取器检查本机长会话，识别到工作中。发布版及 NSIS 安装版分别通过下述窗口测试，均报告 walk 8、run 8、taskLock true。

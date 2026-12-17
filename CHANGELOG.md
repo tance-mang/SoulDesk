@@ -1,3 +1,9 @@
+# 1.0.0-beta.7 · 2026-12-17
+
+- New in-chat Companion Skill with optional visual status cues. The Creator Skill remains separate.
+- New ZiXi portrait for the Windows app and installer. Tray, windows and standard matching shortcuts use the current character. Custom artwork comes from idle-000.png.
+- Separate setup instructions and downloads for chat and desktop.
+
 # 1.0.0-beta.6 · 2026-12-17
 
 Recover active Codex tasks on desktop restart even when the start event lies more than 2 MiB behind the end of a session log. Incremental polling continues from the saved offset.

@@ -21,6 +21,7 @@ jobs:
       - run: cargo test --manifest-path src-tauri/Cargo.toml --release --locked
       - run: npm run tauri build -- --bundles nsis
       - run: ./scripts/Package-Native.ps1
+      - run: python scripts/test-companion.py
       - run: |
           $dir=Join-Path $env:RUNNER_TEMP 'SoulDeskTest'
           $p = Start-Process ./native-release/SoulDesk-Setup.exe -ArgumentList "/S /D=$dir" -Wait -PassThru -WindowStyle Hidden

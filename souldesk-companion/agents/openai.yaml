@@ -1,0 +1,7 @@
+interface:
+  display_name: "紫汐 · SoulDesk Companion"
+  short_description: "在当前对话中陪伴专注、跟进任务，也可指定自己的宠物形象与语气"
+  icon_small: "./assets/avatar.png"
+  icon_large: "./assets/avatar.png"
+  brand_color: "#8147CA"
+  default_prompt: "请用 $souldesk-companion 让紫汐陪我专注，按真实进度汇报。"

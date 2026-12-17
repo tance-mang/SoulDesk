@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod avatar;
 mod chat;
 mod link;
 mod pack;
@@ -163,6 +164,7 @@ fn window(app: &AppHandle, label: &str) -> R<()> {
         .disable_drag_drop_handler()
         .build()
         .map_err(err)?;
+    avatar::refresh(app);
     Ok(())
 }
 #[tauri::command]
@@ -192,6 +194,9 @@ async fn save(
         return Ok(B64.encode(pack.encode()?));
     }
     pack.save(&s.root)?;
+    if s.settings()["current"] == pack.manifest["id"] {
+        avatar::refresh(&app);
+    }
     let _ = app.emit("changed", &pack.manifest["id"]);
     Ok(String::new())
 }
@@ -228,6 +233,9 @@ fn settings(s: tauri::State<Store>, app: AppHandle, mut patch: Value) -> R<Value
             &s.root.join("settings.json"),
             &serde_json::to_vec(&*p).map_err(err)?,
         )?;
+        if patch.get("current").is_some() {
+            avatar::refresh(&app);
+        }
         let _ = app.emit("prefs", &patch);
     }
     Ok(p.clone())
@@ -457,7 +465,7 @@ fn main() {
             for item in &items {
                 menu.append(item)?;
             }
-            TrayIconBuilder::new()
+            TrayIconBuilder::with_id("pet")
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("SoulDesk")
                 .menu(&menu)
@@ -475,6 +483,7 @@ fn main() {
                     }
                 })
                 .build(app)?;
+            avatar::refresh(app.handle());
             Ok(())
         })
         .run(tauri::generate_context!())
